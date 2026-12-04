@@ -48,8 +48,6 @@ const navLink = (href: string) => ({ href, "aria-current": path === href ? "page
     <script is:inline>document.querySelector("[data-year]").textContent = new Date().getFullYear()</script>
     <dialog class="lightbox" aria-label="Photo viewer" tabindex="-1">
       <button type="button" class="lightbox-control lightbox-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-      <button type="button" class="lightbox-control lightbox-prev" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-      <button type="button" class="lightbox-control lightbox-next" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
       <div class="lightbox-content">
         <img alt="" decoding="async" draggable="false" />
         <section class="lightbox-details" hidden aria-live="polite"><h2></h2><p></p></section>
@@ -86,12 +84,7 @@ const navLink = (href: string) => ({ href, "aria-current": path === href ? "page
   .lightbox-control:hover,.lightbox-control:focus-visible{opacity:.95;outline:none}
   .lightbox-control svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(0,0,0,.4))}
   .lightbox-close{top:max(10px,env(safe-area-inset-top));right:12px}
-  .lightbox-prev,.lightbox-next{top:50%;translate:0 -50%}
-  .lightbox-prev{left:8px}
-  .lightbox-next{right:8px}
-  .lightbox-control[hidden]{display:none}
-  /* Out of the way while dragging, and while reading the caption below the photo. */
-  .lightbox.is-dragging .lightbox-control,.lightbox[data-caption-visible="true"] :is(.lightbox-prev,.lightbox-next){opacity:0;pointer-events:none}
+  .lightbox.is-dragging .lightbox-control{opacity:0;pointer-events:none}
 
   /* Lightbox: the dialog fades as a whole; the photo fades in once decoded. */
   .lightbox{--bg-lightbox:#0A0A0A;border:0;padding:0;background:var(--bg-lightbox);color:#fff;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;opacity:0;transition:opacity 420ms var(--ease-soft),--bg-lightbox 900ms var(--ease-soft)}
@@ -111,7 +104,7 @@ const navLink = (href: string) => ({ href, "aria-current": path === href ? "page
   .lightbox-details h2,.lightbox-details p{width:min(100%,900px);margin-inline:auto}
   .lightbox-details h2{font-size:18px;font-weight:400;line-height:1.25;margin-top:0;margin-bottom:10px}
   .lightbox-details p{font-size:14px;line-height:1.75;color:#e0e0e0;margin-top:0;margin-bottom:0;white-space:pre-line}
-  @media(max-width:700px){.lightbox-control{opacity:.35}.lightbox-prev{left:0}.lightbox-next{right:0}.lightbox-close{right:4px}.lightbox-content{padding:6px 8px 0}.lightbox img{max-width:calc(100vw - 16px);max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}.lightbox-details{margin-top:-96px;padding:82px 20px max(30px,env(safe-area-inset-bottom))}.lightbox-details h2{font-size:16px;margin-bottom:8px}.lightbox-details p{font-size:13px;line-height:1.65}}
+  @media(max-width:700px){.lightbox-control{opacity:.35}.lightbox-close{right:4px}.lightbox-content{padding:6px 8px 0}.lightbox img{max-width:calc(100vw - 16px);max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}.lightbox-details{margin-top:-96px;padding:82px 20px max(30px,env(safe-area-inset-bottom))}.lightbox-details h2{font-size:16px;margin-bottom:8px}.lightbox-details p{font-size:13px;line-height:1.65}}
   @media(max-width:600px){.site-header{padding:20px 5vw 14px}.site-header nav{justify-content:flex-start;gap:6px 20px}main{padding:12px 4vw 40px}}
   @media(prefers-reduced-motion:reduce){.lightbox-control,.lightbox,.lightbox img,.lightbox img.is-loaded,.lightbox-details{transition:none}.lightbox img{transform:none}}
 </style>

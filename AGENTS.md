@@ -24,9 +24,7 @@ Personal fine-arts photography portfolio built with \*\*Astro (SSR/Hybrid)\*\*, 
 
 \- `npm run purge` — Purge the edge-cached site pages only
 
-\- `npm run db:generate` — Generate Drizzle SQL migrations from `src/db/schema.ts`
-
-\- `npm run db:migrate` — Apply D1 migrations to the production database (`--remote`)
+\- `npm run db:migrate` — Apply the hand-written SQL migrations in `migrations/` to the production database (`--remote`); keep `src/db/schema.ts` in step
 
 \- `terraform -chdir=infra plan` — Preview Cloudflare infrastructure changes
 
@@ -58,7 +56,7 @@ Personal fine-arts photography portfolio built with \*\*Astro (SSR/Hybrid)\*\*, 
 
 \- \*\*Visual Direction:\*\* Minimalist fine-arts gallery. Default gallery canvas is crisp gallery white (`#FAFAFA`) with high-contrast black typography; the full-screen lightbox defaults to white-on-black (`#0A0A0A`) unless overridden by the photo's `bg\_color`.
 
-\- \*\*Interactive Islands:\*\* Keep client JS minimal. Implement tile 3D pointer-tracking tilt (`<art-tile>`) and justified row packing in modular, framework-agnostic TypeScript using `requestAnimationFrame` and respecting `prefers-reduced-motion`.
+\- \*\*Interactive Islands:\*\* Keep client JS minimal. Gallery packing, `<art-tile>` tilt and the lightbox are small framework-agnostic TypeScript modules (`src/scripts/`) that use `requestAnimationFrame` and respect `prefers-reduced-motion`.
 
 
 
@@ -70,5 +68,5 @@ Load specialized instructions from `.agents/skills/` before working in these dom
 
 \- `media-ingest` — Production photo pipeline (R2 `photography-inbox` → queue → `infra/ingest-worker.js`), multi-width WebP generation, LQIP creation.
 
-\- `astro-gallery-ui` — Justified non-grid layout math, `<art-tile>` 3D tilt physics, lightbox transitions, and Admin tagger UI.
+\- `astro-gallery-ui` — Gallery layout, `<art-tile>`, lightbox, header/footer and link previews, and the admin UI.
 

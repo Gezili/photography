@@ -16,7 +16,7 @@ Use this skill for the public gallery, `<art-tile>`, the lightbox, the header/fo
 
 ## Lightbox
 - Quiet motion only: the dialog fades in/out (Escape and click-out included); photos fade in once decoded; navigating slides the photo ~56px while cross-fading. Dragging (mouse or touch) follows the pointer.
-- Controls: hairline ×, ‹ › buttons (hidden for a single photo, faded while dragging or reading the caption). Opening focuses the dialog, not a button.
+- Controls: only a hairline × (faded while dragging); no on-screen arrows (they were distracting). Navigation is drag/swipe and the ← → keys. Opening focuses the dialog, not a button.
 - `--bg-lightbox` is a registered `@property`, so the backdrop and caption gradient blend between photos. Page scroll is locked with scrollbar-width padding.
 - No zoom cursors and no text caret; images are `draggable="false"`.
 

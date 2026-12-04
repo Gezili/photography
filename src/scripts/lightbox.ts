@@ -11,9 +11,6 @@ const details = dialog?.querySelector<HTMLElement>(".lightbox-details");
 const titleLabel = details?.querySelector("h2");
 const descriptionLabel = details?.querySelector("p");
 const closeButton = dialog?.querySelector<HTMLButtonElement>(".lightbox-close");
-const prevButton = dialog?.querySelector<HTMLButtonElement>(".lightbox-prev");
-const nextButton = dialog?.querySelector<HTMLButtonElement>(".lightbox-next");
-if (tiles.length < 2) { prevButton?.setAttribute("hidden", ""); nextButton?.setAttribute("hidden", ""); }
 
 const DIALOG_FADE = 420;
 const SLIDE_OUT = 260;
@@ -131,8 +128,6 @@ dialog?.addEventListener("close", () => {
   image?.classList.remove("is-loaded");
 });
 closeButton?.addEventListener("click", () => { void closeLightbox(); });
-prevButton?.addEventListener("click", () => { void navigate(-1); });
-nextButton?.addEventListener("click", () => { void navigate(1); });
 dialog?.addEventListener("click", (event) => {
   if (performance.now() < suppressClickUntil) return; // The click that ends a drag.
   if (!(event.target as Element).closest("img, .lightbox-details, .lightbox-control")) void closeLightbox();

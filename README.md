@@ -19,7 +19,7 @@ npm run deploy      # astro check + build, wrangler pages deploy (production), t
 
 `npm run build` alone typechecks and builds without deploying. The final purge step matters: cached pages reference the previous build's hashed CSS/JS, which no longer exist after a deploy. `npm run purge` runs it on its own; it reads the token from `CF_PURGE_TOKEN` or, if unset, from `terraform -chdir=infra output -raw cache_purge_token`.
 
-Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, review the SQL in `migrations/`, then `npm run db:migrate` to apply it to the production D1 database.
+Schema changes: write the next numbered SQL file in `migrations/` by hand, update `src/db/schema.ts` to match, then `npm run db:migrate` to apply it to the production D1 database.
 
 ## Configuration ownership
 
@@ -51,6 +51,6 @@ Upload originals in the Cloudflare dashboard under **R2 → photography-inbox**,
 
 - Re-uploading a changed file to the same key updates the existing photo: new derivatives replace the old ones, and titles/descriptions edited in admin are kept.
 - Deleting a source object under `incoming/` removes the photo, its derivatives, and their cached copies. Keep your own backup of originals; the inbox is the only server-side copy.
-- Invalid or unsupported files, files over 20 MB, and uploads that still fail after several retries (they reach the dead-letter queue) are listed in admin under **Ingestion needs attention**. Re-export such images smaller and upload them again.
+- Invalid or unsupported files, files over 20 MB, and uploads that still fail after several retries (they reach the dead-letter queue) are listed in admin under **Uploads needing attention**. Upload them again; if one keeps failing, export it smaller.
 
 A future Google Drive sync should copy originals into the same `incoming/` prefix and set `sourceProvider`, `sourceId`, and `sourceRevision` as R2 custom metadata. Stable provider identity lets a changed Drive file update its existing photo through the same pipeline.
