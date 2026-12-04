@@ -1,0 +1,28 @@
+---
+import BaseGalleryLayout from "@/layouts/BaseGalleryLayout.astro";
+import JustifiedGallery from "@/components/JustifiedGallery.astro";
+import { emptyPage, loadPage } from "@/lib/queries";
+import { markPublicCacheable } from "@/lib/edge-cache";
+import { previewImage, previewText } from "@/lib/preview";
+let data = emptyPage();
+try {
+  data = await loadPage(Astro.locals.runtime.env);
+  markPublicCacheable(Astro.response.headers);
+} catch (error) { console.error("Home page data failed", error); }
+const media = Astro.locals.runtime.env.PUBLIC_MEDIA_BASE_URL;
+const heading = data.settings.home_heading.trim();
+const description = data.settings.home_description.trim();
+---
+<BaseGalleryLayout title="Zili Ge Photography" description={previewText(description, heading, "Fine-art photography by Zili Ge.")} image={previewImage(data.photos[0], media)} series={data.series}>
+  {(heading || description) && <div class="intro">
+    {heading && <h1>{heading}</h1>}
+    {description && <p>{description}</p>}
+  </div>}
+  {data.photos.length ? <JustifiedGallery photos={data.photos} mediaBaseUrl={media} /> : <p class="empty">The gallery is ready for its first photographs.</p>}
+</BaseGalleryLayout>
+<style>
+  .intro{margin:8px 0 32px;max-width:760px}
+  .intro h1{font-size:clamp(24px,4vw,48px);font-weight:400;letter-spacing:-.045em;line-height:1.1;margin:0}
+  .intro p{font-size:15px;line-height:1.7;color:#555;margin:16px 0 0;max-width:620px;white-space:pre-line}
+  .empty{font-size:11px;color:#777;text-transform:uppercase;letter-spacing:.12em;padding:48px 0}
+</style>

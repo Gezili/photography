@@ -1,0 +1,51 @@
+---
+import { parseCustomMeta } from "@/lib/metadata";
+import { MEDIA_WIDTHS, mediaUrl, type MediaWidth } from "@/lib/media";
+interface Photo {
+  id: number; slug: string; keyPrefix: string; width: number; height: number;
+  aspectRatio: number; lqip: string; bgColor: string; customMeta: string;
+}
+interface Props { photos: Photo[]; mediaBaseUrl: string; }
+const { photos, mediaBaseUrl } = Astro.props;
+// The blur is baked into an SVG image (rasterised once and cached like any image) rather than a
+// CSS filter, which is re-run on every paint and made fast scrolling flash blank tiles.
+const blurredLqip = (photo: Photo) => {
+  const width = Math.round(photo.aspectRatio * 100);
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${width} 100' preserveAspectRatio='none'><filter id='b' color-interpolation-filters='sRGB'><feGaussianBlur stdDeviation='4'/><feComponentTransfer><feFuncA type='discrete' tableValues='1 1'/></feComponentTransfer></filter><image filter='url(#b)' preserveAspectRatio='none' width='${width}' height='100' href='data:image/webp;base64,${photo.lqip}'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+};
+---
+<section class="gallery" aria-label="Photographs">
+  {photos.map((photo) => {
+    const meta = parseCustomMeta(photo.customMeta);
+    const alt = String(meta.alt || meta.title || photo.slug.replaceAll("-", " "));
+    const url = (width: MediaWidth) => mediaUrl(mediaBaseUrl, photo.keyPrefix, width);
+    const srcset = MEDIA_WIDTHS.map((width) => `${url(width)} ${width}w`).join(", ");
+    return <art-tile class="tile" style={`--ratio:${photo.aspectRatio};--lqip:${blurredLqip(photo)}`} data-full={url(2560)} data-srcset={srcset} data-alt={alt} data-title={String(meta.title ?? "")} data-description={String(meta.description ?? "")} data-bg={photo.bgColor}>
+      <a href={url(2560)} aria-label={`Open ${alt}`}>
+        <img draggable="false" src={url(1600)} srcset={srcset} sizes="(max-width: 720px) 100vw, 48vw" alt={alt} width={photo.width} height={photo.height} loading="lazy" />
+      </a>
+    </art-tile>;
+  })}
+</section>
+<style>
+  .gallery{--tile-gap:10px;display:flex;flex-wrap:wrap;gap:var(--tile-gap);width:100%}
+  /* Until the layout script has packed the rows, keep the gallery invisible, then fade it in. */
+  :global(.js) .gallery{opacity:0;transition:opacity 600ms var(--ease-soft)}
+  :global(.js) .gallery.is-ready{opacity:1}
+  /* Rows that cannot fill the width without over-enlarging their photos (e.g. the last row) are centred. */
+  :global(.gallery-row){display:flex;flex-wrap:nowrap;justify-content:center;gap:var(--tile-gap);width:100%;min-width:0}
+  art-tile{position:relative;display:block;flex:1 1 calc(var(--ratio) * 240px);min-width:0;aspect-ratio:var(--ratio);border-radius:var(--tile-radius);overflow:hidden;background:#ececec var(--lqip) center/cover no-repeat;cursor:pointer;transition:transform 700ms var(--ease-out)}
+  /* 3D only while the pointer is over a tile: a resting 3D transform makes every tile its own GPU layer. */
+  art-tile.is-tilting{transform:perspective(1200px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+  art-tile a{position:relative;display:block;width:100%;height:100%;cursor:inherit}
+  art-tile,art-tile a,art-tile img{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;caret-color:transparent}
+  art-tile a:focus{outline:none}
+  art-tile a:focus-visible{outline:1px solid var(--fg-primary);outline-offset:3px}
+  art-tile img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;opacity:0;transform:scale(1.015);transition:opacity 1100ms var(--ease-soft),transform 1600ms var(--ease-out)}
+  art-tile.image-loaded img{opacity:1;transform:none}
+  @media(max-width:600px){.gallery{width:calc(100% + 8vw);margin-inline:-4vw}}
+  @media(max-width:580px){.gallery{--tile-gap:7px}}
+  @media(prefers-reduced-motion:reduce){art-tile,art-tile img,:global(.js) .gallery{transition:none}art-tile img{transform:none}}
+</style>
+<script src="../scripts/gallery.ts"></script>

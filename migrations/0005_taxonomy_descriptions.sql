@@ -1,0 +1,2 @@
+ALTER TABLE galleries ADD COLUMN description TEXT NOT NULL DEFAULT '';
+ALTER TABLE collections ADD COLUMN description TEXT NOT NULL DEFAULT '';

@@ -1,0 +1,26 @@
+// Source of truth for the Pages deployment's runtime config (bindings, vars, compatibility).
+// Terraform creates the resources but ignores the project's deployment config.
+// CF_PURGE_TOKEN is a Pages secret: `npx wrangler pages secret put CF_PURGE_TOKEN --project-name photography-portfolio`
+// (value: `terraform -chdir=infra output -raw cache_purge_token`).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "photography-portfolio",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "pages_build_output_dir": "./dist",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "photography",
+      "database_id": "636b4334-0e2b-4ca3-b209-45517a787139",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "PUBLIC_MEDIA_BASE_URL": "https://media.godzili.ca",
+    "ACCESS_TEAM_DOMAIN": "quiet-wave-3630.cloudflareaccess.com",
+    "ACCESS_AUD": "acea9c6e75b390404737a4c4393e223c1b88d20bdfb6967a1c6f1a608caf900a",
+    "SITE_HOST": "godzili.ca",
+    "CF_ZONE_ID": "57247980f0f44c58841e643f478c35c7"
+  }
+}

@@ -1,0 +1,227 @@
+---
+import BaseGalleryLayout from "@/layouts/BaseGalleryLayout.astro";
+import { getDb, toSiteSettings } from "@/lib/queries";
+import { metadataDefinitions, photoIngestSources, photos, photoSeries, series, siteSettings } from "@/db/schema";
+import { asc, desc, ne } from "drizzle-orm";
+import { hasAdminAccess } from "@/lib/access";
+import { parseCustomMeta, parseMetadataOptions } from "@/lib/metadata";
+import { mediaUrl } from "@/lib/media";
+const env = Astro.locals.runtime.env;
+const mediaBase = env.PUBLIC_MEDIA_BASE_URL;
+if (!await hasAdminAccess(Astro.request, env)) return new Response("Unauthorized", { status: 401 });
+let allPhotos: (typeof photos.$inferSelect)[] = [];
+let definitions: (typeof metadataDefinitions.$inferSelect)[] = [];
+let allSeries: (typeof series.$inferSelect)[] = [];
+let seriesLinks: (typeof photoSeries.$inferSelect)[] = [];
+let ingestionIssues: (typeof photoIngestSources.$inferSelect)[] = [];
+let settingRows: (typeof siteSettings.$inferSelect)[] = [];
+try {
+  const db = getDb(env);
+  [allPhotos, definitions, allSeries, seriesLinks, ingestionIssues, settingRows] = await db.batch([
+    db.select().from(photos).orderBy(asc(photos.orderPriority)),
+    db.select().from(metadataDefinitions),
+    db.select().from(series).orderBy(asc(series.orderPriority)),
+    db.select().from(photoSeries),
+    db.select().from(photoIngestSources).where(ne(photoIngestSources.status, "ready")).orderBy(desc(photoIngestSources.updatedAt)).limit(25),
+    db.select().from(siteSettings),
+  ]);
+} catch (error) { console.error("Admin data failed", error); }
+const settings = toSiteSettings(settingRows);
+const rank = (key: string) => key === "title" ? 0 : key === "description" ? 1 : 2;
+definitions.sort((left, right) => rank(left.key) - rank(right.key));
+const seriesByPhoto = new Map<number, Set<number>>();
+for (const link of seriesLinks) seriesByPhoto.set(link.photoId, (seriesByPhoto.get(link.photoId) ?? new Set()).add(link.seriesId));
+---
+<BaseGalleryLayout title="Admin — Zili Ge Photography" series={allSeries}>
+  <div class="admin">
+    <header class="admin-head">
+      <div><p class="eyebrow">Portfolio</p><h1>Photographs <span class="count">{allPhotos.length}</span></h1></div>
+      {allPhotos.length > 0 && <div class="save-all"><span id="save-all-status" role="status" aria-live="polite"></span><button type="button" id="save-all" class="button primary">Save changes</button></div>}
+    </header>
+
+    {ingestionIssues.length > 0 && <section class="issues" aria-labelledby="issues-title">
+      <h2 id="issues-title" class="eyebrow">Uploads needing attention</h2>
+      <ul>{ingestionIssues.map((item) => <li><code>{item.sourceKey.replace(/^incoming\//, "")}</code><span>{item.error ?? item.status}</span></li>)}</ul>
+    </section>}
+
+    <section class="home-copy" aria-labelledby="home-title">
+      <details id="home-settings">
+        <summary><h2 id="home-title" class="eyebrow">Home page</h2><span class="home-preview">{settings.home_heading || "No heading"}</span><span class="disclosure">Edit</span></summary>
+        <div class="home-fields">
+          <label>Heading<input name="home_heading" maxlength="300" value={settings.home_heading} placeholder="Shown in large type above the photos" /></label>
+          <label>Description<textarea name="home_description" rows="3" maxlength="3000" placeholder="Optional paragraph under the heading">{settings.home_description}</textarea></label>
+          <div class="actions"><button type="button" class="button" id="home-save">Save</button><span class="home-status" role="status"></span></div>
+        </div>
+      </details>
+    </section>
+
+    <section class="series-section" aria-labelledby="series-title">
+      <h2 id="series-title" class="eyebrow">Series</h2>
+      <div class="series-list">
+          {allSeries.length === 0 && <p class="muted">None yet</p>}
+          {allSeries.map((item) => <details class="series-item" data-id={item.id}>
+            <summary><span class="series-name">{item.title}</span><span class="disclosure">Edit</span></summary>
+            <div class="series-edit">
+              <label>Description<textarea class="series-description" rows="3" maxlength="3000" placeholder="Optional introduction shown above the photos">{item.description}</textarea></label>
+              <div class="actions">
+                <button type="button" class="button series-save">Save</button>
+                <button type="button" class="button quiet series-delete" aria-label={`Remove series ${item.title}`}>Remove</button>
+              </div>
+            </div>
+          </details>)}
+      </div>
+      <form id="series-create">
+        <input name="title" required maxlength="80" placeholder="New series" aria-label="Series name" />
+        <button type="submit" class="button">Add</button>
+        <span class="series-create-status" role="status"></span>
+      </form>
+      <span class="series-status" role="status" aria-live="polite"></span>
+    </section>
+
+    {allPhotos.length === 0
+      ? <p class="muted">No photos yet. Upload originals to the private R2 inbox under <code>incoming/</code>.</p>
+      : <section class="photos" aria-label="Photographs, in display order">
+        {allPhotos.map((photo) => {
+          const meta = parseCustomMeta(photo.customMeta);
+          const name = String(meta.title ?? "") || photo.slug;
+          return <fieldset class="photo-row" data-id={photo.id}>
+            <button type="button" class="handle" aria-label={`Reorder ${name}. Drag, or use the arrow keys.`} title="Drag to reorder"><span aria-hidden="true">⋮⋮</span></button>
+            <img class="thumb" src={mediaUrl(mediaBase, photo.keyPrefix, 640)} alt="" width="56" height="42" loading="lazy" decoding="async" draggable="false" />
+            <input type="hidden" name="orderPriority" value={photo.orderPriority} />
+            <div class="photo-name"><strong>{name}</strong><span class="badge" hidden={photo.published}>Hidden</span></div>
+            <div class="photo-controls">
+              <label class="toggle" title="Show on the site"><input name="published" type="checkbox" checked={photo.published} />Published</label>
+              <label class="swatch" title="Lightbox backdrop colour"><input name="bgColor" type="color" value={photo.bgColor} aria-label="Lightbox backdrop colour" /></label>
+              {allSeries.length > 0 && <div class="chips" role="group" aria-label="Series">
+                {allSeries.map((item) => <label class="chip"><input class="series-assignment" type="checkbox" data-id={item.id} checked={seriesByPhoto.get(photo.id)?.has(item.id) ?? false} />{item.title}</label>)}
+              </div>}
+            </div>
+            <div class="row-actions">
+              {definitions.length > 0 && <button type="button" class="details-toggle disclosure" aria-expanded="false">Details</button>}
+              <span class="status" role="status"></span>
+              <button type="button" class="button save">Save</button>
+            </div>
+            {definitions.length > 0 && <div class="meta-fields" hidden>
+              {definitions.map((definition) => {
+                const rawValue = meta[definition.key];
+                const value = String(rawValue ?? "");
+                const wide = definition.key === "description";
+                return <label class:list={["field", { wide }]}>{definition.label}
+                  {wide ? <textarea class="meta" data-key={definition.key} rows="3">{value}</textarea>
+                  : definition.type === "select" ? <select class="meta" data-key={definition.key}>
+                    {parseMetadataOptions(definition.optionsJson).map((option) => <option value={option} selected={option === value}>{option}</option>)}
+                  </select>
+                  : definition.type === "boolean" ? <input class="meta" data-key={definition.key} type="checkbox" checked={Boolean(rawValue)} />
+                  : <input class="meta" data-key={definition.key} type={definition.type === "number" ? "number" : definition.type === "date" ? "date" : "text"} value={definition.type === "date" ? value.slice(0, 10) : value} />}
+                </label>;
+              })}
+            </div>}
+          </fieldset>;
+        })}
+      </section>}
+  </div>
+</BaseGalleryLayout>
+<style>
+  .admin{max-width:1180px;font-size:13px}
+  .eyebrow{font-size:10px;font-weight:400;text-transform:uppercase;letter-spacing:.12em;color:var(--fg-muted);margin:0 0 12px}
+  .muted{color:var(--fg-muted);font-size:12px;margin:0}
+  code{font-size:12px}
+
+  .admin-head{position:sticky;top:0;z-index:3;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:18px 0 14px;margin-bottom:8px;background:var(--bg-canvas);border-bottom:1px solid #e6e6e6}
+  .admin-head .eyebrow{margin-bottom:6px}
+  .admin-head h1{font-size:26px;font-weight:400;letter-spacing:-.02em;margin:0}
+  .count{font-size:13px;color:var(--fg-muted);margin-left:6px;letter-spacing:0}
+  .save-all{display:flex;align-items:center;gap:14px}
+  #save-all-status,.status,.series-create-status,.series-status{font-size:12px;color:var(--fg-muted)}
+
+  .button{font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:1px solid #111;background:transparent;color:#111;padding:6px 12px;transition:background-color 200ms var(--ease-soft),color 200ms var(--ease-soft),opacity 200ms var(--ease-soft)}
+  .button:hover{background:#111;color:#fff}
+  .button:disabled{opacity:.45;cursor:wait}
+  .button.primary{background:#111;color:#fff}
+  .button.primary:hover{opacity:.8}
+  .button.quiet{border-color:transparent;color:var(--fg-muted)}
+  .button.quiet:hover{background:transparent;color:#a22424}
+
+  input:not([type=checkbox]):not([type=color]),select,textarea{border:1px solid #d8d8d8;background:#fff;padding:6px 8px;font-size:13px;transition:border-color 200ms var(--ease-soft)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:#111}
+  textarea{width:100%;resize:vertical;line-height:1.5}
+  input[type=checkbox]{accent-color:#111;margin:0}
+
+  summary{list-style:none;cursor:pointer}
+  summary::-webkit-details-marker{display:none}
+  .disclosure{font:inherit;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--fg-muted);background:none;border:0;padding:0;transition:color 200ms var(--ease-soft)}
+  .disclosure::after{content:"+";display:inline-block;margin-left:6px;transition:transform 300ms var(--ease-out)}
+  details[open]>summary .disclosure::after,.disclosure[aria-expanded="true"]::after{transform:rotate(45deg)}
+  summary:hover .disclosure,.disclosure:hover{color:#111}
+
+  .issues{border-left:2px solid #c98a3a;padding:2px 0 2px 16px;margin:20px 0 28px}
+  .issues ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+  .issues li{display:flex;flex-wrap:wrap;gap:12px;font-size:12px}
+  .issues li span{color:#8a5a1c}
+
+  .home-copy{padding:14px 0;border-bottom:1px solid #e6e6e6}
+  #home-settings summary{display:flex;align-items:baseline;gap:18px}
+  #home-settings summary .eyebrow{margin:0;flex:none}
+  .home-preview{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg-muted)}
+  .home-fields{display:grid;gap:12px;max-width:760px;padding:16px 0 6px}
+  .home-fields label{display:grid;gap:6px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--fg-muted)}
+  .home-fields input,.home-fields textarea{text-transform:none;letter-spacing:normal;color:var(--fg-primary)}
+  .home-fields .actions{align-items:center;gap:12px}
+  .home-status{font-size:12px;color:var(--fg-muted)}
+  .series-section{padding:18px 0 24px;border-bottom:1px solid #e6e6e6}
+  .series-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 48px;margin-bottom:16px}
+  .series-item{border-bottom:1px solid #eee}
+  .series-item summary{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0}
+  .series-edit{display:grid;gap:10px;padding:2px 0 14px}
+  .series-edit label{display:grid;gap:6px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--fg-muted)}
+  .series-edit textarea{text-transform:none;letter-spacing:normal;color:var(--fg-primary)}
+  .actions{display:flex;gap:6px}
+  #series-create{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  #series-create input{width:220px}
+  .series-status{display:block;margin-top:8px;color:#a22424}
+
+  /* Photo rows: one compact line each; position:relative so offsetTop is list-relative for dragging. */
+  .photos{position:relative;display:grid;padding-top:4px}
+  .photo-row{display:grid;grid-template-columns:22px 56px minmax(140px,220px) minmax(0,1fr) auto;align-items:center;gap:14px;border:0;border-bottom:1px solid #eee;padding:8px 0;margin:0;min-width:0;background:var(--bg-canvas)}
+  .photo-row.is-dragging{position:relative;z-index:2;box-shadow:0 10px 30px rgba(0,0,0,.08);border-bottom-color:transparent}
+  .photo-row.is-dropped{transition:transform 240ms var(--ease-out),box-shadow 240ms var(--ease-out)}
+  .handle{display:grid;place-items:center;width:22px;height:32px;padding:0;border:0;background:none;color:#b5b5b5;font-size:14px;letter-spacing:-3px;cursor:grab;touch-action:none;transition:color 200ms var(--ease-soft)}
+  .handle:hover,.handle:focus-visible{color:#111;outline:none}
+  .photo-row.is-dragging .handle{cursor:grabbing;color:#111}
+  .thumb{width:56px;height:42px;object-fit:cover;background:#eee;user-select:none}
+  .photo-name{display:flex;align-items:baseline;gap:8px;min-width:0}
+  .photo-name strong{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .badge{flex:none;font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--fg-muted);border:1px solid #ddd;padding:1px 5px}
+  .photo-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-width:0}
+  .toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg-muted)}
+  .swatch{display:block;width:20px;height:20px;border-radius:50%;overflow:hidden;border:1px solid #d8d8d8;cursor:pointer}
+  .swatch input{width:40px;height:40px;margin:-10px;padding:0;border:0;cursor:pointer}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{position:relative;font-size:11px;padding:2px 9px;border:1px solid #ddd;border-radius:999px;color:var(--fg-muted);cursor:pointer;transition:background-color 200ms var(--ease-soft),color 200ms var(--ease-soft),border-color 200ms var(--ease-soft)}
+  .chip input{position:absolute;opacity:0;pointer-events:none}
+  .chip:hover{border-color:#999}
+  .chip:has(input:checked){background:#111;border-color:#111;color:#fff}
+  .chip:has(input:focus-visible){outline:1px solid #111;outline-offset:2px}
+  .row-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:150px}
+  /* Save appears only when the row has unsaved edits (or is mid-save / just saved / failed). */
+  .save{visibility:hidden;opacity:0;transition:opacity 200ms var(--ease-soft),background-color 200ms var(--ease-soft),color 200ms var(--ease-soft)}
+  .photo-row[data-dirty] .save,.save[data-state]:not([data-state=""]){visibility:visible;opacity:1}
+  .save[data-state="saved"]{border-color:#ddd;color:var(--fg-muted)}
+  .save[data-state="error"]{border-color:#a22424;color:#a22424}
+  .status{color:#a22424;max-width:220px;text-align:right}
+  .status.ok{color:var(--fg-muted)}
+  .meta-fields{grid-column:3/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px;padding:6px 0 8px}
+  .meta-fields[hidden]{display:none}
+  .field{display:grid;gap:5px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--fg-muted)}
+  .field input,.field select,.field textarea{width:100%;color:var(--fg-primary);text-transform:none;letter-spacing:normal}
+  .field input[type=checkbox]{width:auto}
+  .meta-fields .wide{grid-column:1/-1}
+
+  @media(max-width:900px){
+    .photo-row{grid-template-columns:22px 56px minmax(0,1fr) auto}
+    .photo-controls{grid-column:3/-1;grid-row:2}
+    .meta-fields{grid-column:3/-1}
+    .row-actions{min-width:0}
+  }
+</style>
+<script src="../../scripts/admin.ts"></script>

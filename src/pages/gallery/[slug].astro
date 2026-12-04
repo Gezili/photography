@@ -1,0 +1,4 @@
+---
+// Galleries and collections became series; keep old links working.
+return Astro.redirect(`/series/${encodeURIComponent(Astro.params.slug ?? "")}`, 301);
+---

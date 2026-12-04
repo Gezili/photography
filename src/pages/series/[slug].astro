@@ -1,0 +1,30 @@
+---
+import BaseGalleryLayout from "@/layouts/BaseGalleryLayout.astro";
+import JustifiedGallery from "@/components/JustifiedGallery.astro";
+import { emptyPage, loadPage } from "@/lib/queries";
+import { markPublicCacheable } from "@/lib/edge-cache";
+import { previewImage, previewText } from "@/lib/preview";
+const slug = Astro.params.slug ?? "";
+let data = emptyPage();
+let item = { title: slug, description: "" };
+try {
+  data = await loadPage(Astro.locals.runtime.env, slug);
+  const found = data.series.find((entry) => entry.slug === slug);
+  if (!found) return Astro.redirect("/");
+  item = found;
+  // Only a successful read is edge-cacheable; a failure renders an uncached empty page.
+  markPublicCacheable(Astro.response.headers);
+} catch (error) { console.error("Series page data failed", error); }
+---
+<BaseGalleryLayout title={`${item.title} — Zili Ge Photography`} description={previewText(item.description, `${item.title}, a photo series by Zili Ge.`)} image={previewImage(data.photos[0], Astro.locals.runtime.env.PUBLIC_MEDIA_BASE_URL)} series={data.series}>
+  <div class="intro">
+    <h1>{item.title}</h1>
+    {item.description && <p>{item.description}</p>}
+  </div>
+  <JustifiedGallery photos={data.photos} mediaBaseUrl={Astro.locals.runtime.env.PUBLIC_MEDIA_BASE_URL} />
+</BaseGalleryLayout>
+<style>
+  .intro{margin:8px 0 28px;max-width:760px}
+  .intro h1{font-weight:400;font-size:clamp(26px,4vw,48px);letter-spacing:-.04em;line-height:1.1;margin:0}
+  .intro p{max-width:620px;margin:14px 0 0;color:#555;font-size:15px;line-height:1.7;white-space:pre-line}
+</style>
