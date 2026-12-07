@@ -10,9 +10,11 @@ export const GALLERY_LAYOUT = {
    * Rows aim for `targetHeight`. A row may grow to `maxStretch` × target to fill the width;
    * beyond that (and always for the last row) it keeps its height and is centred instead,
    * so no photo is blown up just because of where it falls in the order.
+   * A row that would still come within `snap` (fraction of the width) of filling is filled anyway:
+   * a near-miss reads as misaligned edges, a clear gap reads as centred.
    */
-  desktop: { targetHeight: 300, maxStretch: 1.3 },
-  mobile: { targetHeight: 200, maxStretch: 1.3 },
+  desktop: { targetHeight: 300, maxStretch: 1.3, snap: 0.1 },
+  mobile: { targetHeight: 200, maxStretch: 1.3, snap: 0.1 },
 } as const;
 
 type RowLimits = (typeof GALLERY_LAYOUT)["desktop" | "mobile"];
@@ -55,9 +57,11 @@ export function layoutJustifiedRows(ratios: number[], containerWidth: number, ga
     const rowSum = indices.reduce((total, index) => total + safeRatios[index]!, 0);
     const fit = fitHeight(rowSum, indices.length);
     const isLast = rowIndex === rows.length - 1;
-    const height = Math.min(fit, targetHeight * (isLast ? 1 : limits.maxStretch));
-    const fills = height === fit;
     const availableWidth = containerWidth - (indices.length - 1) * gap;
+    const capped = Math.min(fit, targetHeight * (isLast ? 1 : limits.maxStretch));
+    const nearlyFills = rowSum * capped >= availableWidth - containerWidth * limits.snap;
+    const height = nearlyFills ? fit : capped;
+    const fills = height === fit;
     let usedWidth = 0;
     return indices.map((index, position) => {
       // In a full-width row the last tile absorbs rounding so the row is exactly flush.

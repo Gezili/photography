@@ -68,6 +68,7 @@ async function savePhoto(row: HTMLFieldSetElement) {
       orderPriority: Number(field(row, "orderPriority").value),
       bgColor: field(row, "bgColor").value,
       published,
+      showOnHome: field(row, "showOnHome").checked,
       customMeta,
       series: checkedIds(".series-assignment"),
     });

@@ -40,7 +40,7 @@ Personal fine-arts photography portfolio built with \*\*Astro (SSR/Hybrid)\*\*, 
 
 4\. \*\*Database Schema Discipline:\*\*
 
-&#x20;  - Core table `photos`: `id`, `slug`, `key\_prefix`, `width`, `height`, `aspect\_ratio`, `lqip`, `order\_priority` (`REAL`), `bg\_color`, `custom\_meta` (JSON text), `published`.
+&#x20;  - Core table `photos`: `id`, `slug`, `key\_prefix`, `width`, `height`, `aspect\_ratio`, `lqip`, `order\_priority` (`REAL`), `bg\_color`, `custom\_meta` (JSON text), `published`, `show\_on\_home` (off: published but only in its series).
 
 &#x20;  - Many-to-many `series` (`photo\_series`); series pages order photos by `order\_priority`. Editable site copy (home heading/description) lives in `site\_settings`.
 

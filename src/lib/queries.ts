@@ -43,7 +43,7 @@ export async function loadPage(env: Env, seriesSlug?: string) {
       .innerJoin(series, eq(series.id, photoSeries.seriesId))
       .where(and(eq(series.slug, seriesSlug), eq(photos.published, true)))
       .orderBy(asc(photos.orderPriority))
-    : db.select(photoColumns).from(photos).where(eq(photos.published, true)).orderBy(asc(photos.orderPriority));
+    : db.select(photoColumns).from(photos).where(and(eq(photos.published, true), eq(photos.showOnHome, true))).orderBy(asc(photos.orderPriority));
   const [seriesRows, photoRows, settingRows] = await db.batch([
     db.select({ slug: series.slug, title: series.title, description: series.description }).from(series).orderBy(asc(series.orderPriority)),
     photoQuery,

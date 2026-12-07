@@ -5,7 +5,7 @@ import { getDb } from "@/lib/queries";
 import { purgeSiteCache } from "@/lib/edge-cache";
 import { isPositiveId, noContent, readAdminJson, text } from "@/lib/api";
 
-/** PATCH any of { orderPriority, bgColor, published, customMeta, series } for one photo. */
+/** PATCH any of { orderPriority, bgColor, published, showOnHome, customMeta, series } for one photo. */
 export const PATCH: APIRoute = async (context) => {
   const id = Number(context.params.id);
   if (!isPositiveId(id)) return text("Invalid photo ID", 400);
@@ -25,6 +25,10 @@ export const PATCH: APIRoute = async (context) => {
   if ("published" in body) {
     if (typeof body.published !== "boolean") return text("published must be boolean", 400);
     update.published = body.published;
+  }
+  if ("showOnHome" in body) {
+    if (typeof body.showOnHome !== "boolean") return text("showOnHome must be boolean", 400);
+    update.showOnHome = body.showOnHome;
   }
   if ("customMeta" in body) {
     if (!body.customMeta || typeof body.customMeta !== "object" || Array.isArray(body.customMeta)) return text("customMeta must be an object", 400);

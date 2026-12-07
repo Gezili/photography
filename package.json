@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "astro check && astro build",
-    "deploy": "npm run build && wrangler pages deploy dist --project-name photography-portfolio --branch main && npm run purge",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name photography-portfolio --branch main && npm run purge -- --after-deploy",
     "purge": "node scripts/purge-cache.mjs",
     "db:migrate": "wrangler d1 migrations apply photography --remote"
   },

@@ -10,7 +10,7 @@ Use this skill when changing `infra/`, `wrangler.jsonc`, D1 migrations, cache ru
 ## Caching
 - Media: served straight from the R2 custom domain with `public, max-age=31536000, immutable`; never proxied through Astro.
 - Pages: `/` and `/series/*` send `s-maxage` (`markPublicCacheable`) and are cached by the `cache_public_pages` rule until purged. Every content mutation calls `purgeSiteCache` (site hostname only, never media). Everything else is `private, no-store` (`src/middleware.ts`).
-- Every deploy ends with a purge (`npm run deploy`): cached HTML points at the previous build's hashed assets. Pages can briefly 404 new assets for a few seconds after a deploy; that is propagation, and the 404 is not cached.
+- Every deploy ends with a purge (`npm run deploy`): cached HTML points at the previous build's hashed assets. It purges twice, 30 s apart, because the edge can re-cache the old build's HTML while the deploy propagates. Pages can briefly 404 new assets for a few seconds after a deploy; that is propagation, and the 404 is not cached.
 - Change a cache rule only after the code sending the matching headers is live.
 
 ## D1

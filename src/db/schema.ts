@@ -13,6 +13,8 @@ export const photos = sqliteTable("photos", {
   bgColor: text("bg_color").notNull().default("#0A0A0A"),
   customMeta: text("custom_meta").notNull().default("{}"),
   published: integer("published", { mode: "boolean" }).notNull().default(false),
+  /** Published photos with this off appear only in their series, not on the home page. */
+  showOnHome: integer("show_on_home", { mode: "boolean" }).notNull().default(true),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
   index("photos_published_priority").on(table.published, table.orderPriority),

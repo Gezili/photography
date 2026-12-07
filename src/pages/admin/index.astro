@@ -91,6 +91,7 @@ for (const link of seriesLinks) seriesByPhoto.set(link.photoId, (seriesByPhoto.g
             <div class="photo-name"><strong>{name}</strong><span class="badge" hidden={photo.published}>Hidden</span></div>
             <div class="photo-controls">
               <label class="toggle" title="Show on the site"><input name="published" type="checkbox" checked={photo.published} />Published</label>
+              <label class="toggle" title="Also show on the home page (off: only in its series)"><input name="showOnHome" type="checkbox" checked={photo.showOnHome} />Home</label>
               <label class="swatch" title="Lightbox backdrop colour"><input name="bgColor" type="color" value={photo.bgColor} aria-label="Lightbox backdrop colour" /></label>
               {allSeries.length > 0 && <div class="chips" role="group" aria-label="Series">
                 {allSeries.map((item) => <label class="chip"><input class="series-assignment" type="checkbox" data-id={item.id} checked={seriesByPhoto.get(photo.id)?.has(item.id) ?? false} />{item.title}</label>)}
