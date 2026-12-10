@@ -23,7 +23,7 @@ const blurredLqip = (photo: Photo) => {
     const srcset = MEDIA_WIDTHS.map((width) => `${url(width)} ${width}w`).join(", ");
     return <art-tile class="tile" style={`--ratio:${photo.aspectRatio};--lqip:${blurredLqip(photo)}`} data-full={url(2560)} data-srcset={srcset} data-alt={alt} data-title={String(meta.title ?? "")} data-description={String(meta.description ?? "")} data-bg={photo.bgColor}>
       <a href={url(2560)} aria-label={`Open ${alt}`}>
-        <img draggable="false" src={url(1600)} srcset={srcset} sizes="(max-width: 720px) 100vw, 48vw" alt={alt} width={photo.width} height={photo.height} loading="lazy" />
+        <img draggable="false" src={url(1600)} srcset={srcset} sizes="(max-width: 720px) 100vw, 70vw" alt={alt} width={photo.width} height={photo.height} loading="lazy" />
       </a>
     </art-tile>;
   })}

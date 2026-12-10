@@ -1,4 +1,4 @@
-import { GALLERY_LAYOUT, layoutJustifiedRows } from "./justified-layout";
+import { layoutJustifiedRows, rowLimitsFor } from "./justified-layout";
 import { reducedMotion } from "./motion";
 
 const gallery = document.querySelector<HTMLElement>(".gallery");
@@ -32,7 +32,7 @@ if (gallery) {
         tiles.map((tile) => Number(tile.style.getPropertyValue("--ratio"))),
         width,
         gap,
-        width <= 720 ? GALLERY_LAYOUT.mobile : GALLERY_LAYOUT.desktop,
+        rowLimitsFor(width, window.innerHeight),
       );
       const fragment = document.createDocumentFragment();
       rows.forEach((rowTiles) => {
@@ -44,6 +44,9 @@ if (gallery) {
           tile.style.flex = "none";
           tile.style.width = `${tileWidth}px`;
           tile.style.height = `${height}px`;
+          // Pick the srcset candidate for the tile's real width (the static `sizes` is only a fallback).
+          const image = tile.querySelector("img");
+          if (image) image.sizes = `${Math.ceil(tileWidth)}px`;
           row.appendChild(tile);
         });
         fragment.append(row);
